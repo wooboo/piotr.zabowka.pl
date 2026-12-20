@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04050b">
+<title>Piotr Żabówka — {{occupation}}</title>
+{{head}}
+</head>
+<body>
+<div id="film">
+<div id="space" aria-hidden="true"><div id="stills"></div><canvas></canvas><div id="veil"></div></div>
+<header>
+<button id="mark" aria-label="{{home}}">
+<svg viewBox="0 0 62 45" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M1 7H18Q34 7 34 17Q34 28 16 28H13V37L19 39V40H0V39L6 37V10L1 8ZM13 9V26H17Q26 26 26 17Q26 9 17 9Z"/>
+<path d="M34 7H60L36 38H48Q55 38 59 28H60L58 40H26L51 9H41Q36 9 36 15Z"/>
+<path d="M46 0L47 3L50 4L47 5L46 8L45 5L42 4L45 3Z"/></svg>
+</button>
+<nav>
+<button id="play" aria-pressed="false">{{play}}</button>
+<button id="sound" aria-label="{{unmute}}" title="{{sound}}" aria-pressed="false"><svg viewBox="0 0 28 22"><path d="M2 9v4M6 6v10M10 3v16M14 1v20M18 5v12M22 7v8M26 10v2"/></svg></button>
+<button id="motion" title="{{pause}}"></button>
+<button class="locale" id="language" lang="{{other}}" aria-label="{{language}}">{{switch}}</button>
+<button id="contents">{{index}}</button>
+<button id="cv">CV <svg viewBox="0 0 18 18"><path d="M3 15 15 3H4m11 0v11"/></svg></button>
+</nav>
+</header>
+<main id="reader" tabindex="0" aria-label="{{reader}}">
+<div id="intro">
+<div><h1>Piotr<br><em>Żabówka</em></h1>
+<p>{{occupation}}</p></div>
+<button id="start"><svg viewBox="0 0 22 36"><path d="M11 1v33M3 25l8 9 8-9"/></svg><span>{{start}}</span></button>
+</div>
+<div id="story">{{story}}</div>
+<div id="runout"></div>
+</main>
+<div id="name" aria-hidden="true">Piotr <em>Żabówka</em></div>
+<div id="end" hidden>
+<button id="again">↺ &nbsp; {{again}}</button>
+<button id="resume">{{resume}} ↗</button>
+</div>
+<button id="science" title="{{science}}"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="10"/><ellipse cx="15" cy="15" rx="15" ry="4" transform="rotate(-32 15 15)"/></svg><span></span></button>
+<footer><div id="axis" aria-label="{{timeline}}"></div></footer>
+<dialog id="panel" tabindex="-1" aria-labelledby="heading"><div id="toolbar"><h2 id="heading"></h2><button class="locale" id="panelLanguage" lang="{{other}}" aria-label="{{language}}">{{switch}}</button><button id="close" aria-label="{{close}}"><svg viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button></div><div id="inside" tabindex="0" role="region" aria-labelledby="heading"></div></dialog>
+</div>
+{{script}}
+</body></html>
