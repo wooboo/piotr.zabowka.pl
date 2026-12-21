@@ -166,6 +166,8 @@ export const ui = {
   mute: 'Wyłącz dźwięk',
   pause: 'Zatrzymaj animację',
   animate: 'Włącz animację',
+  privacy: 'Polityka prywatności',
+  privacyUrl: 'https://piotr.zabowka.pl/prywatnosc/',
   links: [
     'Więcej o ',
     'ewolucji Wszechświata',

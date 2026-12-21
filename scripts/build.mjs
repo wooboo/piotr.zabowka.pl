@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync, rmSync, cpSync } from 'node:fs'
 import * as pl from '../src/content/pl.js'
 import * as en from '../src/content/en.js'
 import { stages, years, phaseStarts } from '../src/content/timeline.js'
+import policies from '../src/content/privacy.js'
 
 const offline = process.argv.includes('--offline')
 const out = offline ? 'offline' : 'dist'
@@ -69,8 +70,7 @@ if (!offline && POSTHOG_KEY && POSTHOG_HOST) {
     throw Error('Expected a public PostHog project token and HTTPS endpoint')
   analytics = { key: POSTHOG_KEY, host: host.origin, origin: domain }
 }
-const result = await build({
-  entryPoints: ['src/main.js'],
+const options = {
   bundle: true,
   format: 'iife',
   minify: true,
@@ -81,7 +81,8 @@ const result = await build({
     FALLBACK: JSON.stringify(frames),
     ANALYTICS: JSON.stringify(analytics),
   },
-})
+}
+const result = await build({ ...options, entryPoints: ['src/main.js'] })
 const js = result.outputFiles[0].text
 const cssPath = 'static/' + fingerprint(css) + '.css'
 const jsPath = 'static/' + fingerprint(js) + '.js'
@@ -91,6 +92,7 @@ if (!offline) {
   write('licenses.txt', notices)
   const connect = analytics ? ' ' + analytics.host : ''
   write('_headers', read('scripts/headers.txt').replace('{{analytics}}', connect))
+  await writePrivacy()
 }
 
 for (const [lang, copy] of Object.entries({ pl, en })) {
@@ -146,5 +148,73 @@ for (const [lang, copy] of Object.entries({ pl, en })) {
       : (english ? 'en/' : '') + 'index.html',
     html,
   )
+}
+// The privacy policy, web build only: the offline files send nothing.
+async function writePrivacy() {
+  const style = (await transform(fonts + read('src/privacy.css'), { loader: 'css', minify: true })).code
+  const script = (await build({ ...options, format: 'esm', entryPoints: ['src/privacy.js'] })).outputFiles[0].text
+  const styleUrl = '/static/' + fingerprint(style) + '-privacy.css'
+  const scriptUrl = '/static/' + fingerprint(script) + '-privacy.js'
+  write(styleUrl.slice(1), style)
+  write(scriptUrl.slice(1), script)
+  const escape = (text) => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+  // Keeps a one-letter word with the word that follows, as Polish typesetting requires.
+  const tie = (html) => html.replace(/(?<=^|\s)([aiouwzAIOUWZ]) /g, '$1\u00a0')
+  for (const [notice, other] of [
+    [policies.pl, policies.en],
+    [policies.en, policies.pl],
+  ]) {
+    const paragraph = (item) => {
+      if (Array.isArray(item)) return `<ul>${item.map((entry) => `<li>${tie(escape(entry))}</li>`).join('')}</ul>`
+      if (item !== 'choice') return `<p>${tie(item)}</p>`
+      const data = ['on', 'off', 'signalled', 'failed', 'enable', 'disable']
+        .map((key) => `data-${key}="${escape(notice.choice[key])}"`)
+        .join(' ')
+      return `<div class="choice" data-choice ${data}>
+<p data-choice-state role="status"></p>
+<button type="button" hidden></button>
+<noscript><p>${escape(notice.choice.noscript)}</p></noscript>
+</div>`
+    }
+    const sections = notice.sections
+      .map(([title, ...items], index) => `<section aria-labelledby="section-${index + 1}">
+<h2 id="section-${index + 1}">${escape(title)}</h2>
+${items.map(paragraph).join('\n')}
+</section>`)
+      .join('\n')
+    mkdirSync(out + notice.path, { recursive: true })
+    write(
+      notice.path.slice(1) + 'index.html',
+      `<!doctype html>
+<html lang="${notice.lang}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#04050b">
+<title>${escape(notice.title)}</title>
+<meta name="description" content="${escape(notice.description)}">
+<link rel="canonical" href="${domain}${notice.path}">
+<link rel="alternate" hreflang="${notice.lang}" href="${domain}${notice.path}">
+<link rel="alternate" hreflang="${other.lang}" href="${domain}${other.path}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="${styleUrl}">
+<script type="module" src="${scriptUrl}"></script>
+</head>
+<body>
+<header>
+<a class="name" href="${notice.home}">Piotr <em>Żabówka</em></a>
+<a href="${other.path}" lang="${other.lang}" hreflang="${other.lang}">${escape(other.heading)}</a>
+</header>
+<main>
+<h1>${escape(notice.heading)}</h1>
+<p class="updated">${escape(notice.updated)}</p>
+${sections}
+<p class="home"><a href="${notice.home}">${escape(notice.back)}</a></p>
+</main>
+</body>
+</html>
+`,
+    )
+  }
 }
 console.log('Built', out, 'with analytics', analytics ? 'enabled on ' + domain : 'disabled')

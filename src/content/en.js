@@ -177,6 +177,8 @@ export const ui = {
   mute: 'Mute sound',
   pause: 'Pause animation',
   animate: 'Enable animation',
+  privacy: 'Privacy policy',
+  privacyUrl: 'https://piotr.zabowka.pl/en/privacy/',
   links: [
     'Read more about ',
     'the evolution of the universe',
