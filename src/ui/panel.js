@@ -51,6 +51,9 @@ export function renderPanel(mode, text, jump) {
         after +
         '</p>'
     }
+    // The offline files link to the published policy, which also covers them.
+    if (mode !== 'contents')
+      content += '<p class="privacy"><a href="' + ui.privacyUrl + '">' + ui.privacy + '</a></p>'
   }
   $('#inside').innerHTML = content
   if (mode === 'cv')

@@ -567,7 +567,13 @@ footer {
     padding-block: 5px;
   }
 }
+#inside .privacy {
+  margin-top: 25px;
+}
 @media print {
+  #inside .privacy {
+    display: none;
+  }
   #film,
   #panel[open] {
     display: block !important;

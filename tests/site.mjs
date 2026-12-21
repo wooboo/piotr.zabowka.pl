@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync } from 'node:fs'
+import policies from '../src/content/privacy.js'
 
 mkdirSync('test-results', { recursive: true })
 const origin = 'https://piotr.zabowka.pl'
@@ -77,7 +78,60 @@ async function verify(path, dnt = false) {
   assert.deepEqual(await page.context().cookies(), [])
   await page.close()
 }
+// The policy is linked from the CV, sends nothing itself, and its choice switches analytics off.
+async function privacy(notice, home) {
+  const page = await browser.newPage({ viewport: { width: 393, height: 736 }, reducedMotion: 'reduce' })
+  const errors = [],
+    events = []
+  page.setDefaultTimeout(7500)
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type === 'webgl2' ? null : get.call(this, type, ...args)
+    }
+  })
+  await page.route('**/*', async (route) => {
+    const url = new URL(route.request().url())
+    if (url.origin === origin) {
+      const name = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname
+      return route.fulfill({ path: 'dist' + name, headers: { 'content-security-policy': policy } })
+    }
+    if (url.href === collect + '/i/v0/e/') {
+      events.push(JSON.parse(route.request().postData()).event)
+      return route.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: '1' })
+    }
+    errors.push(url.origin)
+    return route.abort()
+  })
+  await page.goto(origin + home)
+  await page.click('#cv')
+  assert.equal(await page.locator(`#inside .privacy a[href="${origin}${notice.path}"]`).count(), 1)
+  await page.goto(origin + notice.path)
+  assert.equal(await page.locator('h1').textContent(), notice.heading)
+  const state = page.locator('[data-choice-state]')
+  assert.equal(await state.textContent(), notice.choice.on)
+  await page.click('[data-choice] button')
+  assert.equal(await state.textContent(), notice.choice.off)
+  events.length = 0
+  await page.goto(origin + home)
+  await page.click('#cv')
+  await page.waitForTimeout(150)
+  assert.deepEqual(events, [], 'no analytics after opting out')
+  await page.goto(origin + notice.path)
+  await page.click('[data-choice] button')
+  assert.equal(await page.locator('[data-choice-state]').textContent(), notice.choice.on)
+  await page.goto(origin + home)
+  for (let wait = 0; collect && !events.length && wait < 40; wait++) await page.waitForTimeout(50)
+  assert.deepEqual(events, collect ? ['$pageview'] : [], 'analytics resume after opting back in')
+  assert.deepEqual(errors, [])
+  assert.deepEqual(await page.context().cookies(), [])
+  await page.close()
+}
 try {
+  await privacy(policies.pl, '/')
+  await privacy(policies.en, '/en/')
   await verify('/')
   await verify('/en/')
   await verify('/', true)
